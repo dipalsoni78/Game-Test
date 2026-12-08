@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teams Puzzle Championship</title>
+
+<style>
+body{
+    font-family:Segoe UI,Arial,sans-serif;
+    background:#f4f7fb;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+
+h1{
+    text-align:center;
+    color:#5b2c83;
+}
+
+.stats{
+    display:flex;
+    justify-content:space-around;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+.card{
+    background:#eef1ff;
+    padding:12px;
+    border-radius:8px;
+    min-width:120px;
+    text-align:center;
+    margin:5px;
+}
+
+.puzzle{
+    font-size:28px;
+    font-weight:bold;
+    text-align:center;
+    margin:30px 0;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    font-size:18px;
+    margin-bottom:10px;
+}
+
+button{
+    padding:12px 20px;
+    margin:5px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.submit{
+    background:#5b2c83;
+    color:white;
+}
+
+.skip{
+    background:#666;
+    color:white;
+}
+
+.start{
+    background:#008a00;
+    color:white;
+}
+
+.message{
+    text-align:center;
+    font-weight:bold;
+    min-height:30px;
+    margin-top:10px;
+}
+
+.leaderboard{
+    margin-top:30px;
+    border-top:1px solid #ddd;
+    padding-top:20px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    padding:10px;
+    border:1px solid #ddd;
+    text-align:left;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🏆 Teams Puzzle Championship</h1>
+
+<label>Player Name</label>
+<input id="playerName" placeholder="Enter your name">
+
+<button class="start" onclick="startGame()">Start Game</button>
+
+<div class="stats">
+    <div class="card">Score<br><span id="score">0</span></div>
+    <div class="card">Level<br><span id="level">1</span></div>
+    <div class="card">Timer<br><span id="timer">300</span></div>
+</div>
+
+<div class="puzzle" id="puzzle">
+Press Start
+</div>
+
+<input id="answer" placeholder="Type answer here">
+
+<button class="submit" onclick="checkAnswer()">Submit</button>
+<button class="skip" onclick="skipPuzzle()">Skip (-3)</button>
+
+<div class="message" id="message"></div>
+
+<div class="leaderboard">
+<h2>🏅 Local Leaderboard</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Score</th>
+</tr>
+</thead>
+<tbody id="leaderboardBody"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+
+let timer = 300;
+let score = 0;
+let level = 1;
+let currentAnswer = "";
+let gameStarted = false;
+
+const puzzles = [
+
+{q:"MRAGMAR",a:"GRAMMAR"},
+{q:"TCEJORP",a:"PROJECT"},
+{q:"TNEMUCOD",a:"DOCUMENT"},
+{q:"TUREPAC",a:"CAPTURE"},
+{q:"WOLFKROW",a:"WORKFLOW"},
+
+{q:"I speak without a mouth. What am I?",a:"ECHO"},
+{q:"What has keys but no locks?",a:"PIANO"},
+
+{q:"2,4,8,16,?",a:"32"},
+{q:"5,10,20,40,?",a:"80"},
+
+{q:"What month has 28 days?",a:"ALL"},
+{q:"What gets wetter while drying?",a:"TOWEL"}
+
+];
+
+function startGame(){
+
+if(gameStarted) return;
+
+gameStarted=true;
+
+generatePuzzle();
+
+setInterval(()=>{
+if(timer<=0){
+finishGame();
+return;
+}
+timer--;
+document.getElementById('timer').innerText=timer;
+},1000);
+
+}
+
+function generatePuzzle(){
+let puzzle=puzzles[Math.floor(Math.random()*puzzles.length)];
+
+document.getElementById('puzzle').innerText=puzzle.q;
+
+currentAnswer=puzzle.a.toUpperCase();
+}
+
+function checkAnswer(){
+
+const answer=document
+.getElementById('answer')
+.value
+.trim()
+.toUpperCase();
+
+if(answer===currentAnswer){
+
+score += 10 + (level*5);
+
+document.getElementById('message').innerText =
+"✅ Correct";
+
+if(score>50) level=2;
+if(score>100) level=3;
+if(score>150) level=4;
+if(score>200) level=5;
+
+}
+else{
+document.getElementById('message').innerText =
+"❌ Try Again";
+}
+
+updateDisplay();
+generatePuzzle();
+
+document.getElementById('answer').value="";
+}
+
+function skipPuzzle(){
+score=Math.max(0,score-3);
+updateDisplay();
+generatePuzzle();
+}
+
+function updateDisplay(){
+document.getElementById('score').innerText=score;
+document.getElementById('level').innerText=level;
+}
+
+function finishGame(){
+
+alert(
+"Game Complete!\nScore: " + score
+);
+
+saveScore();
+
+location.reload();
+}
+
+function saveScore(){
+
+let board =
+JSON.parse(localStorage.getItem("leaderboard") || "[]");
+
+board.push({
+name:document.getElementById("playerName").value || "Anonymous",
+score:score
+});
+
+board.sort((a,b)=>b.score-a.score);
+
+board=board.slice(0,20);
+
+localStorage.setItem(
+"leaderboard",
+JSON.stringify(board)
+);
+}
+
+function loadLeaderboard(){
+
+let board =
+JSON.parse(localStorage.getItem("leaderboard") || "[]");
+
+let html="";
+
+board.forEach(item=>{
+html += `
+<tr>
+<td>${item.name}</td>
+<td>${item.score}</td>
+</tr>`;
+});
+
+document.getElementById("leaderboardBody").innerHTML=html;
+}
+
+loadLeaderboard();
+
+</script>
+</body>
+</html>
